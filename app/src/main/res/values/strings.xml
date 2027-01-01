@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Obsess</string>
+    <string name="accessibility_service_label">Obsess Focus Blocker</string>
+    <string name="accessibility_service_description">Detects blocked apps, distracting websites, Shorts, Reels, and restricted YouTube channels strictly on your device to enforce Focus Lock and daily limits. Phone calls and emergency dialers are never blocked. No browsing data ever leaves your device.</string>
+    <string name="nav_today">Today</string>
+    <string name="nav_focus">Focus</string>
+    <string name="nav_book">Book</string>
+    <string name="nav_stats">Stats</string>
+    <string name="nav_settings">Settings</string>
+    <string name="notification_channel_reminders">Daily Reminders</string>
+    <string name="notification_channel_reports">Sunday Reports</string>
+    <string name="notification_channel_focus">Focus Lock</string>
+</resources>

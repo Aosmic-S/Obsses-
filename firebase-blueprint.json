@@ -1,0 +1,49 @@
+{
+  "entities": {
+    "EncryptedBackup": {
+      "title": "EncryptedBackup",
+      "description": "AES-256-GCM encrypted snapshot of a user's Obsess tasks, streak state, block rules, and preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID owning this backup." },
+        "version": { "type": "integer", "description": "Backup schema version." },
+        "saltBase64": { "type": "string", "description": "Base64 PBKDF2 salt." },
+        "ivBase64": { "type": "string", "description": "Base64 AES-GCM initialization vector." },
+        "cipherBase64": { "type": "string", "description": "Base64 AES-GCM encrypted JSON payload." },
+        "taskCount": { "type": "integer", "description": "Count of backed-up tasks." },
+        "entryCount": { "type": "integer", "description": "Count of backed-up daily entries." },
+        "photoCount": { "type": "integer", "description": "Count of backed-up proof photos." },
+        "currentStreak": { "type": "integer", "description": "Current streak count at backup time." },
+        "highestRank": { "type": "string", "description": "Highest rank achieved (UNRANKED, MOTIVATED, DISCIPLINED, OBSESSED)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "version", "saltBase64", "ivBase64", "cipherBase64", "taskCount", "entryCount", "photoCount", "currentStreak", "highestRank", "createdAt", "updatedAt"]
+    },
+    "EncryptedPhotoBackup": {
+      "title": "EncryptedPhotoBackup",
+      "description": "AES-256-GCM encrypted daily proof photo thumbnail stored separately to respect 1MB document limits.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID owning this photo backup." },
+        "dateKey": { "type": "string", "description": "Date identifier formatted as YYYY-MM-DD." },
+        "saltBase64": { "type": "string", "description": "Base64 PBKDF2 salt." },
+        "ivBase64": { "type": "string", "description": "Base64 AES-GCM initialization vector." },
+        "cipherBase64": { "type": "string", "description": "Base64 AES-GCM encrypted JPEG bytes." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "dateKey", "saltBase64", "ivBase64", "cipherBase64", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/backups/{backupId}": {
+      "schema": { "$ref": "#/entities/EncryptedBackup" },
+      "description": "Encrypted state backups scoped strictly to the owning user."
+    },
+    "/users/{userId}/photo_backups/{dateKey}": {
+      "schema": { "$ref": "#/entities/EncryptedPhotoBackup" },
+      "description": "Encrypted proof photo backups keyed by YYYY-MM-DD date string."
+    }
+  }
+}

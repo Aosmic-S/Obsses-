@@ -1,0 +1,102 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(dateKey) {
+      return dateKey is string && dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidBackup(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.version is int && data.version >= 1 && data.version <= 100 &&
+             data.saltBase64 is string && data.saltBase64.size() >= 8 && data.saltBase64.size() <= 256 &&
+             data.ivBase64 is string && data.ivBase64.size() >= 8 && data.ivBase64.size() <= 128 &&
+             data.cipherBase64 is string && data.cipherBase64.size() >= 16 && data.cipherBase64.size() <= 750000 &&
+             data.taskCount is int && data.taskCount >= 0 && data.taskCount <= 5000 &&
+             data.entryCount is int && data.entryCount >= 0 && data.entryCount <= 10000 &&
+             data.photoCount is int && data.photoCount >= 0 && data.photoCount <= 10000 &&
+             data.currentStreak is int && data.currentStreak >= 0 && data.currentStreak <= 50000 &&
+             data.highestRank is string && data.highestRank in ['UNRANKED', 'MOTIVATED', 'DISCIPLINED', 'OBSESSED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPhotoBackup(data, userId, dateKey) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.dateKey is string &&
+             data.dateKey == dateKey &&
+             isValidDateKey(data.dateKey) &&
+             data.saltBase64 is string && data.saltBase64.size() >= 8 && data.saltBase64.size() <= 256 &&
+             data.ivBase64 is string && data.ivBase64.size() >= 8 && data.ivBase64.size() <= 128 &&
+             data.cipherBase64 is string && data.cipherBase64.size() >= 16 && data.cipherBase64.size() <= 800000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/backups/{backupId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(backupId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(backupId) &&
+                       incoming().keys().hasAll(['userId', 'version', 'saltBase64', 'ivBase64', 'cipherBase64', 'taskCount', 'entryCount', 'photoCount', 'currentStreak', 'highestRank', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'version', 'saltBase64', 'ivBase64', 'cipherBase64', 'taskCount', 'entryCount', 'photoCount', 'currentStreak', 'highestRank', 'createdAt', 'updatedAt']) &&
+                       isValidBackup(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(backupId) &&
+                       isValidBackup(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['version', 'saltBase64', 'ivBase64', 'cipherBase64', 'taskCount', 'entryCount', 'photoCount', 'currentStreak', 'highestRank', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(backupId);
+    }
+
+    match /users/{userId}/photo_backups/{dateKey} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidDateKey(dateKey);
+
+      allow create: if isOwner(userId) &&
+                       isValidDateKey(dateKey) &&
+                       incoming().keys().hasAll(['userId', 'dateKey', 'saltBase64', 'ivBase64', 'cipherBase64', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'dateKey', 'saltBase64', 'ivBase64', 'cipherBase64', 'createdAt', 'updatedAt']) &&
+                       isValidPhotoBackup(incoming(), userId, dateKey);
+
+      allow update: if isOwner(userId) &&
+                       isValidDateKey(dateKey) &&
+                       isValidPhotoBackup(incoming(), userId, dateKey) &&
+                       incoming().userId == existing().userId &&
+                       incoming().dateKey == existing().dateKey &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['saltBase64', 'ivBase64', 'cipherBase64', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidDateKey(dateKey);
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Obsess",
+  "description": "Focus, task tracking, app blocker, screen time analytics, photo proof book, and streak tracker.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
